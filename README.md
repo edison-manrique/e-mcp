@@ -8,7 +8,7 @@ Orquestador dinámico de servidores **MCP (Model Context Protocol)** por `stdio`
 | :--- | :--- |
 | `emcp/` | Orquestador MCP dinámico con pool de workers persistentes, `emcp.search` y verificación de firmas Schnorr (BIP-340). Ver [emcp/README.md](emcp/README.md). |
 | `mcp-crypto/` | Herramientas criptográficas y librería `secp256k1-fast` (Schnorr, ECDSA, BIP-32/39, direcciones, AEAD). Ver [mcp-crypto/README.md](mcp-crypto/README.md). |
-| `mcp-math/` | Calculadora avanzada, enteros de precisión arbitraria y operaciones de curva elíptica. Ver [mcp-math/README.md](mcp-math/README.md). |
+| `mcp-math/` | Calculadora avanzada, enteros de precisión arbitraria, conteo/detección de primos (`prime_count` Cantor-Primorial Wheel-30, `prime_check` Miller-Rabin + Pollard's Rho) y curvas elípticas. Ver [mcp-math/README.md](mcp-math/README.md). |
 | `mcp-ml/` | Descubrimiento simbólico (SINDy/STLSQ), Koopman/EDMD, DMD, SVD, SequenceAI y PDE-FIND. Ver [mcp-ml/README.md](mcp-ml/README.md). |
 | `mcp-runner/` | Compilación y ejecución rápida de código (Rust, Zig, C, C++, Python, TS, JS) en disco RAM. Ver [mcp-runner/README.md](mcp-runner/README.md). |
 | `mcp-sys/` | Herramientas de sistema, búsqueda en archivos y ejecución controlada de comandos. Ver [mcp-sys/README.md](mcp-sys/README.md). |
@@ -18,17 +18,37 @@ Orquestador dinámico de servidores **MCP (Model Context Protocol)** por `stdio`
 
 - **Zig 0.17.0**
 
+## Compilación Release (sin `.pdb`) y registro
+
+Los binarios compilados en modo `ReleaseFast` (con `strip = true` y sin `.pdb`) y sus manifiestos `.registro.json` firmados se generan en `release/bin/`:
+
+```sh
+zig build -Doptimize=ReleaseFast --prefix release
+```
+
+Para verificar o registrar los servidores en el orquestador `emcp`:
+
+```bat
+cd release\bin
+emcp --registrar mcp-math.exe
+emcp --registrar mcp-crypto.exe
+emcp --registrar mcp-runner.exe
+emcp --registrar mcp-sys.exe
+emcp --registrar mcp-time.exe
+emcp --registrar mcp-ml.exe
+emcp --verificar
+```
+
 ## Uso rápido con `emcp`
 
-Configura `emcp` como servidor MCP local en tu cliente (por ejemplo OpenCode):
+Configura `emcp` como servidor MCP local en tu cliente (por ejemplo Antigravity IDE `~/.gemini/config/mcp_config.json`):
 
 ```json
 {
-  "mcp": {
+  "mcpServers": {
     "emcp": {
-      "type": "local",
-      "command": ["emcp"],
-      "enabled": true
+      "command": "c:\\EMC\\GDRIVE\\app-center\\GITHUB\\e-mcp\\release\\bin\\emcp.exe",
+      "args": []
     }
   }
 }
@@ -37,4 +57,3 @@ Configura `emcp` como servidor MCP local en tu cliente (por ejemplo OpenCode):
 ## Licencia
 
 Distribuido bajo la licencia **Apache 2.0**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
-

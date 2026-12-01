@@ -16,18 +16,20 @@ pub fn build(b: *std.Build) void {
     });
 
     const exe = b.addExecutable(.{
-        .name = "world-time",
+        .name = "mcp-time",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .strip = optimize != .debug,
             .imports = &.{
                 .{ .name = "mcp_time", .module = mod },
                 .{ .name = "proto", .module = proto_mod },
             },
         }),
     });
-    b.installArtifact(exe);
+    const inst = b.addInstallArtifact(exe, .{ .pdb_dir = .disabled });
+    b.getInstallStep().dependOn(&inst.step);
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());

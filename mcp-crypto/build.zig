@@ -27,13 +27,15 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .strip = optimize != .debug,
             .imports = &.{
                 .{ .name = "mcp_crypto", .module = mod },
                 .{ .name = "proto", .module = proto_mod },
             },
         }),
     });
-    b.installArtifact(exe);
+    const inst = b.addInstallArtifact(exe, .{ .pdb_dir = .disabled });
+    b.getInstallStep().dependOn(&inst.step);
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());

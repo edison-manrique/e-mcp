@@ -4,11 +4,11 @@ Servidor **MCP (Model Context Protocol)** por `stdio` y CLI efímero escrito en 
 
 ## Herramientas que expone
 
-| Herramienta | Qué hace |
-|---|---|
-| `calc` | Evalúa expresiones matemáticas (`expr`, `digits`, `frac`) con soporte de fracciones exactas. |
-| `big` | Aritmética de precisión arbitraria (`add`, `sub`, `mul`, `div`, `mod`, `gcd`, `cmp`), punto flotante de alta precisión (`fadd`, `fsub`, `fmul`, `fdiv`, `fsqrt`), aritmética modular (`madd`, `msub`, `mmul`, `mdiv`, `mpow`, `msqrt`) y curvas elípticas (`econcurve`, `ecadd`, `ecneg`, `ecmul`, `ecgen`, `ecdecomp`, `ecenum`, `ecord`). |
-| `math_help` | Ayuda integrada en Markdown (`topic`: `all\|ops\|ejemplos\|calc\|big`). |
+| Herramienta | Qué hace                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calc`      | Evalúa expresiones matemáticas (`expr`, `digits`, `frac`) con soporte de fracciones exactas.                                                                                                                                                                                                                                                                                          |
+| `big`       | Aritmética de precisión arbitraria (`add`, `sub`, `mul`, `div`, `mod`, `gcd`, `cmp`), punto flotante de alta precisión (`fadd`, `fsub`, `fmul`, `fdiv`, `fsqrt`), aritmética modular (`madd`, `msub`, `mmul`, `mdiv`, `mpow`, `msqrt`), números primos (`isprime`, `primecount`) y curvas elípticas (`econcurve`, `ecadd`, `ecneg`, `ecmul`, `ecgen`, `ecdecomp`, `ecenum`, `ecord`). |
+| `math_help` | Ayuda integrada en Markdown (`topic`: `all\|ops\|ejemplos\|calc\|big`).                                                                                                                                                                                                                                                                                                               |
 
 ## Estructura del código
 
@@ -17,6 +17,7 @@ mcp-math/
 ├── src/
 │   ├── main.zig          # Dispatcher MCP (stdio) y CLI (--expr, --op, --registro, --help)
 │   ├── protocol.zig      # Framing NDJSON y respuestas JSON-RPC 2.0
+│   ├── primes.zig        # Conteo paralelo Cantor-Primorial (Wheel-30) y prueba determinista Miller-Rabin + Pollard's Rho
 │   ├── abig/float.zig    # Flotantes de precisión arbitraria (1..500 dígitos)
 │   ├── bigint/
 │   │   ├── addsub.zig    # Suma y resta de enteros grandes
@@ -42,9 +43,9 @@ math --help
 ```sh
 zig test mcp-math/src/protocol.zig
 zig test mcp-math/src/bigint/addsub.zig
+zig test mcp-math/src/primes.zig
 ```
 
 ## Licencia
 
 Distribuido bajo la licencia **Apache 2.0**. Consulta [../LICENSE](../LICENSE).
-

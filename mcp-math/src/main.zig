@@ -8,6 +8,7 @@ const abi = @import("abig/int.zig");
 const afl = @import("abig/float.zig");
 const ecf = @import("ec/field.zig");
 const ecc = @import("ec/curve.zig");
+const primes = @import("primes.zig");
 
 // ============================================================
 //  Motor matematico MCP "math" — entrada delgada.
@@ -161,8 +162,10 @@ const Tool = struct {
 
 const TOOLS = [_]Tool{
     .{ .name = registro.CALC, .list_json = registro.JSON_CALC, .run = runCalc },
-    .{ .name = registro.AYUDA, .list_json = registro.JSON_AYUDA, .run = runMathHelp },
     .{ .name = registro.BIG, .list_json = registro.JSON_BIG, .run = runBig },
+    .{ .name = registro.PRIME_CHECK, .list_json = registro.JSON_PRIME_CHECK, .run = runPrimeCheck },
+    .{ .name = registro.PRIME_COUNT, .list_json = registro.JSON_PRIME_COUNT, .run = runPrimeCount },
+    .{ .name = registro.AYUDA, .list_json = registro.JSON_AYUDA, .run = runMathHelp },
 };
 
 fn sendToolsList(out: *Io.Writer, id: ?std.json.Value) !void {
@@ -220,10 +223,80 @@ fn runCalc(ctx: proto.Ctx) !void {
 fn runMathHelp(ctx: proto.Ctx) !void {
     const topic = proto.argStr(ctx.args, "topic", "all");
     const md = ayuda.topicMd(topic) orelse {
-        try proto.sendToolError(ctx.out, ctx.id, "Invalid params: topic desconocido (all|ops|ejemplos|calc|big).");
+        try proto.sendToolError(ctx.out, ctx.id, "Invalid params: topic desconocido (all|ops|ejemplos|calc|big|primos).");
         return;
     };
     try proto.sendToolText(ctx.out, ctx.id, md);
+}
+
+fn parseArgU64(args: ?std.json.Value, key: []const u8) ?u64 {
+    const obj = args orelse return null;
+    if (obj != .object) return null;
+    const val = obj.object.get(key) orelse return null;
+    return switch (val) {
+        .integer => |i| if (i >= 0) @intCast(i) else null,
+        .string => |s| std.fmt.parseInt(u64, std.mem.trim(u8, s, " \t\r\n"), 0) catch null,
+        else => null,
+    };
+}
+
+fn runPrimeCheck(ctx: proto.Ctx) !void {
+    const n = parseArgU64(ctx.args, "n") orelse {
+        try proto.sendToolError(ctx.out, ctx.id, "Invalid params: n debe ser entero u64 (0..18446744073709551615).");
+        return;
+    };
+    const want_factorize = proto.argBool(ctx.args, "factorize", false);
+    const want_next = proto.argBool(ctx.args, "next_prime", false);
+
+    const res = primes.diophantine_prover.provePrimality(n);
+    var buf: [2048]u8 = undefined;
+    var w: Io.Writer = .fixed(&buf);
+    w.print("{{\"n\":{d},\"is_prime\":{},\"divisor\":{d},\"formula\":\"{s}\"", .{
+        n,
+        res.is_prime,
+        res.divisor,
+        res.formula(),
+    }) catch return error.WriteFailed;
+
+    if (want_next) {
+        if (primes.diophantine_prover.nextPrime(n)) |np| {
+            w.print(",\"next_prime\":{d}", .{np}) catch return error.WriteFailed;
+        } else {
+            w.writeAll(",\"next_prime\":null") catch return error.WriteFailed;
+        }
+    }
+    if (want_factorize) {
+        var fbuf: [64]u64 = undefined;
+        const factors = primes.diophantine_prover.factorize(n, &fbuf);
+        w.writeAll(",\"factors\":[") catch return error.WriteFailed;
+        for (factors, 0..) |f, idx| {
+            if (idx > 0) w.writeByte(',') catch return error.WriteFailed;
+            w.print("{d}", .{f}) catch return error.WriteFailed;
+        }
+        w.writeByte(']') catch return error.WriteFailed;
+    }
+    w.writeByte('}') catch return error.WriteFailed;
+    try proto.sendToolText(ctx.out, ctx.id, w.buffered());
+}
+
+fn runPrimeCount(ctx: proto.Ctx) !void {
+    const n = parseArgU64(ctx.args, "n") orelse {
+        try proto.sendToolError(ctx.out, ctx.id, "Invalid params: n debe ser entero u64.");
+        return;
+    };
+    if (n > 10_000_000_000) {
+        try proto.sendToolError(ctx.out, ctx.id, "Invalid params: prime_count soporta hasta 10000000000 (10^10).");
+        return;
+    }
+    var arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+    defer arena.deinit();
+    const total = primes.cantor_primorial.countPrimes(arena.allocator(), n) catch {
+        try proto.sendToolError(ctx.out, ctx.id, "Error interno al contar primos");
+        return;
+    };
+    var buf: [128]u8 = undefined;
+    const out_json = std.fmt.bufPrint(&buf, "{{\"n\":{d},\"count\":{d}}}", .{ n, total }) catch return;
+    try proto.sendToolText(ctx.out, ctx.id, out_json);
 }
 
 // ---------- big: enteros arbitrarios + decimales de alta precision ----------
@@ -334,6 +407,33 @@ fn bigJson(alloc: std.mem.Allocator, req: BigReq, msg: *[]const u8) ![]u8 {
     if (!want_hex and !std.mem.eql(u8, out, "dec") and !std.mem.eql(u8, out, "both")) {
         msg.* = "Invalid params: out dec|hex|both.";
         return error.Invalid;
+    }
+
+    // Primos (Cantor-Primorial + Miller-Rabin / Pollard's Rho).
+    if (std.mem.eql(u8, op, "isprime")) {
+        const n = std.fmt.parseInt(u64, sa, 0) catch {
+            msg.* = "Invalid params: a debe ser entero u64 (0..18446744073709551615).";
+            return error.Invalid;
+        };
+        const res = primes.diophantine_prover.provePrimality(n);
+        return try std.fmt.allocPrint(alloc, "{{\"op\":\"isprime\",\"n\":{d},\"is_prime\":{},\"divisor\":{d},\"formula\":\"{s}\"}}", .{
+            n,
+            res.is_prime,
+            res.divisor,
+            res.formula(),
+        });
+    }
+    if (std.mem.eql(u8, op, "primecount")) {
+        const n = std.fmt.parseInt(u64, sa, 0) catch {
+            msg.* = "Invalid params: a debe ser entero u64.";
+            return error.Invalid;
+        };
+        if (n > 10_000_000_000) {
+            msg.* = "Invalid params: primecount soporta hasta 10000000000 (10^10).";
+            return error.Invalid;
+        }
+        const total = try primes.cantor_primorial.countPrimes(alloc, n);
+        return try std.fmt.allocPrint(alloc, "{{\"op\":\"primecount\",\"n\":{d},\"count\":{d}}}", .{ n, total });
     }
 
     // Flotantes de alta precision.
@@ -925,10 +1025,11 @@ fn cliErr(err: *Io.Writer, msg: []const u8) u8 {
 }
 
 const FLAGS = [_][]const u8{
-    "--help", "--help-topic", "--version", "--expr", "-e",   "--digits", "-d",
-    "--frac", "--op",         "--a",       "--b",    "--m",  "--e",      "--prec",
-    "--out",  "--px",         "--py",      "--qx",   "--qy", "--k",      "--p",
-    "--ca",   "--cb",         "--cn",      "--n",    "--gx", "--gy",
+    "--help",       "--help-topic", "--version", "--expr", "-e",   "--digits", "-d",
+    "--frac",       "--op",         "--a",       "--b",    "--m",  "--e",      "--prec",
+    "--out",        "--px",         "--py",      "--qx",   "--qy", "--k",      "--p",
+    "--ca",         "--cb",         "--cn",      "--n",    "--gx", "--gy",     "--isprime",
+    "--primecount",
 };
 
 fn runCli(io: Io, args: []const [:0]const u8) !u8 {
@@ -1015,6 +1116,12 @@ fn runCli(io: Io, args: []const [:0]const u8) !u8 {
             help_topic = a["--help-topic=".len..];
         } else if (std.mem.eql(u8, a, "--frac")) {
             frac = true;
+        } else if (std.mem.eql(u8, a, "--isprime") or std.mem.eql(u8, a, "--primecount")) {
+            i += 1;
+            if (i >= args.len) return cliErr(err, "Error: falta valor\n");
+            big.op = if (std.mem.eql(u8, a, "--isprime")) "isprime" else "primecount";
+            big.a = args[i];
+            big_mode = true;
         } else if (std.mem.eql(u8, a, "--op")) {
             i += 1;
             if (i >= args.len) return cliErr(err, "Error: falta valor para --op\n");

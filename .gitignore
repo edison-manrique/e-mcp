@@ -4,6 +4,7 @@
 zig-cache/
 zig-out/
 zig-out-*/
+release/
 
 # --- Binarios y artefactos compilados (cualquier carpeta) ---
 *.exe
@@ -23,6 +24,8 @@ zig-out-*/
 # Protegido ademas con ACL de Windows (solo el usuario actual).
 .secrets/
 .secrets/**
+.env
+.env.*
 *.key
 *.pem
 *.p12
@@ -33,9 +36,6 @@ zig-out-*/
 # Ruta anclada a la raiz: con "mcps/*/" el patron no casaba "emcp/mcps/*/".
 emcp/mcps/*/
 emcp/mcps/.stage/
-
-# --- mcp-proxy: temporales de escaneo (se borran solos) ---
-mcp-proxy/data/tmp/
 
 # --- Node / Bun ---
 node_modules/
@@ -52,8 +52,3 @@ Desktop.ini
 .DS_Store
 *.swp
 *~
-
-# --- mcp-vault: bovedas locales (nunca al repo) ---
-*.evlt
-*.evlt.*
-boveda/

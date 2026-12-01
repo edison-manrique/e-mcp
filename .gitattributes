@@ -1,0 +1,14 @@
+# Scripts POSIX: siempre LF (deben correr en Linux/macOS/WSL sin \r).
+# Asi tests/unix.sh funciona sin normalizacion en tiempo de ejecucion.
+*.sh text eol=lf
+
+# Lanzadores POSIX (sin extension): siempre LF, como los *.sh.
+# Sin esto, un clon con core.autocrlf=true los volveria CRLF y el sh fallaria.
+/emcp/emcp text eol=lf
+/mcp-time/world-time  text eol=lf
+/mcp-sys/sys          text eol=lf
+/mcp-crypto/mcp-crypto text eol=lf
+/mcp-math/math        text eol=lf
+/mcp-ml/mcp-ml        text eol=lf
+/mcp-runner/mcp-runner text eol=lf
+/mcp-network/network   text eol=lf

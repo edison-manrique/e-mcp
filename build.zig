@@ -12,6 +12,21 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const math_exe = b.addExecutable(.{
+        .name = "mcp-math",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("mcp-math/src/main.zig"),
+            .target = target,
+            .optimize = optimize,
+            .strip = optimize != .debug,
+            .imports = &.{.{ .name = "proto", .module = proto_mod }},
+        }),
+    });
+    const install_math = b.addInstallArtifact(math_exe, .{
+        .pdb_dir = .disabled,
+    });
+    b.getInstallStep().dependOn(&install_math.step);
+
     const test_step = b.step("test", "Corre todas las pruebas unitarias del repositorio");
 
     const standalone_tests = [_][]const u8{
@@ -24,6 +39,10 @@ pub fn build(b: *std.Build) void {
         "mcp-runner/src/registro.zig",
         "mcp-time/src/registro.zig",
         "mcp-math/src/bigint/addsub.zig",
+        "mcp-math/src/primes.zig",
+        "mcp-math/src/registro.zig",
+        "mcp-math/src/abig/float.zig",
+        "mcp-math/src/main.zig",
     };
 
     for (standalone_tests) |path| {
