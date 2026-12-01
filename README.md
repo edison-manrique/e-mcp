@@ -56,19 +56,25 @@ Configura `emcp` como servidor MCP local en tu cliente:
 }
 ```
 
-### OpenCode
+### OpenCode (`~/.config/opencode/opencode.jsonc`)
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "emcp": {
       "type": "local",
-      "command": ["emcp"],
+      "command": ["C:\\EMC\\GDRIVE\\app-center\\GITHUB\\e-mcp\\release\\bin\\emcp.exe"],
+      "environment": {
+        "EMCP_TIMEOUT_MS": "300000"
+      },
       "enabled": true
     }
   }
 }
 ```
+
+> Si agregas `release\bin` al `PATH` (`setx PATH "%PATH%;C:\EMC\GDRIVE\app-center\GITHUB\e-mcp\release\bin"`), también puedes usar `"command": ["emcp"]`.
 
 ## Licencia
 
