@@ -41,7 +41,9 @@ emcp --verificar
 
 ## Uso rápido con `emcp`
 
-Configura `emcp` como servidor MCP local en tu cliente (por ejemplo Antigravity IDE `~/.gemini/config/mcp_config.json`):
+Configura `emcp` como servidor MCP local en tu cliente:
+
+### Antigravity IDE (`~/.gemini/config/mcp_config.json`)
 
 ```json
 {
@@ -49,6 +51,20 @@ Configura `emcp` como servidor MCP local en tu cliente (por ejemplo Antigravity 
     "emcp": {
       "command": "c:\\EMC\\GDRIVE\\app-center\\GITHUB\\e-mcp\\release\\bin\\emcp.exe",
       "args": []
+    }
+  }
+}
+```
+
+### OpenCode
+
+```json
+{
+  "mcp": {
+    "emcp": {
+      "type": "local",
+      "command": ["emcp"],
+      "enabled": true
     }
   }
 }
